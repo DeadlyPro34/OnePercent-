@@ -63,21 +63,28 @@ public class MainActivity extends Activity {
     private long workoutAccumMs;
     private boolean workoutRunning;
     private final Handler handler = new Handler();
-    private final String[] defaultHabits = {"Move your body", "Study", "Drink water", "Read", "Skincare"};
+    private final String[] defaultHabits = { "Move your body", "Study", "Drink water", "Read", "Skincare" };
 
     private final Runnable clock = new Runnable() {
-        @Override public void run() {
+        @Override
+        public void run() {
             LocalDate now = LocalDate.now();
             if (!now.equals(observedToday)) {
-                if (selectedDate.equals(observedToday) && tab.equals("Home")) selectedDate = now;
+                if (selectedDate.equals(observedToday) && tab.equals("Home"))
+                    selectedDate = now;
                 observedToday = now;
             }
             int steps = value(selectedDate, "steps");
-            if (liveSteps != null) liveSteps.setText(String.format(Locale.getDefault(), "%s", formatNumber(steps)));
-            if (liveKm != null) liveKm.setText(String.format(Locale.US, "%.1f", steps * 0.000762));
-            if (liveCal != null) liveCal.setText(formatNumber(Math.round(steps * 0.04f)));
-            if (liveGoal != null) liveGoal.setText(formatNumber(steps) + " / " + formatNumber(stepGoal()));
-            if (stepChart != null) stepChart.invalidate();
+            if (liveSteps != null)
+                liveSteps.setText(String.format(Locale.getDefault(), "%s", formatNumber(steps)));
+            if (liveKm != null)
+                liveKm.setText(String.format(Locale.US, "%.1f", steps * 0.000762));
+            if (liveCal != null)
+                liveCal.setText(formatNumber(Math.round(steps * 0.04f)));
+            if (liveGoal != null)
+                liveGoal.setText(formatNumber(steps) + " / " + formatNumber(stepGoal()));
+            if (stepChart != null)
+                stepChart.invalidate();
             if (timerLabel != null && workoutRunning) {
                 long elapsed = Math.max(0, (workoutAccumMs + (System.currentTimeMillis() - workoutStartedAt)) / 1000L);
                 timerLabel.setText(String.format(Locale.US, "%02d:%02d", elapsed / 60, elapsed % 60));
@@ -86,7 +93,8 @@ public class MainActivity extends Activity {
         }
     };
 
-    @Override public void onCreate(Bundle state) {
+    @Override
+    public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("life", MODE_PRIVATE);
         workoutRunning = prefs.getBoolean("workout:running", false);
@@ -94,33 +102,49 @@ public class MainActivity extends Activity {
         workoutAccumMs = prefs.getLong("workout:accumMs", 0L);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
+        if (Build.VERSION.SDK_INT >= 29)
+            getWindow().setNavigationBarContrastEnforced(false);
         render();
         handler.post(clock);
     }
 
-    @Override public void onDestroy() {
+    @Override
+    public void onDestroy() {
         handler.removeCallbacks(clock);
         super.onDestroy();
     }
 
-    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grants) {
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grants) {
         super.onRequestPermissionsResult(requestCode, permissions, grants);
-        if (requestCode == 4 && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) startStepsService();
+        if (requestCode == 4 && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED)
+            startStepsService();
     }
 
-    private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private int dp(float n) {
+        return Math.round(n * getResources().getDisplayMetrics().density);
+    }
 
-    private String key(LocalDate d, String name) { return d + ":" + name; }
-    private int value(LocalDate d, String name) { return prefs.getInt(key(d, name), 0); }
+    private String key(LocalDate d, String name) {
+        return d + ":" + name;
+    }
+
+    private int value(LocalDate d, String name) {
+        return prefs.getInt(key(d, name), 0);
+    }
+
     private void putValue(LocalDate d, String name, int number) {
         prefs.edit().putInt(key(d, name), Math.max(0, number)).apply();
     }
+
     private void addValue(String name, int amount) {
         putValue(selectedDate, name, value(selectedDate, name) + amount);
         render();
     }
-    private String formatNumber(int n) { return String.format(Locale.US, "%,d", n); }
+
+    private String formatNumber(int n) {
+        return String.format(Locale.US, "%,d", n);
+    }
 
     private LinearLayout vertical() {
         LinearLayout view = new LinearLayout(this);
@@ -187,11 +211,21 @@ public class MainActivity extends Activity {
         page.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1));
         page.addView(bottomNav(), new LinearLayout.LayoutParams(-1, dp(76)));
         switch (tab) {
-            case "Calendar": calendarScreen(); break;
-            case "Log": workoutScreen(); break;
-            case "Insights": insightsScreen(); break;
-            case "Settings": settingsScreen(); break;
-            default: homeScreen(); break;
+            case "Calendar":
+                calendarScreen();
+                break;
+            case "Log":
+                workoutScreen();
+                break;
+            case "Insights":
+                insightsScreen();
+                break;
+            case "Settings":
+                settingsScreen();
+                break;
+            default:
+                homeScreen();
+                break;
         }
         if (tab.equals(lastRenderedTab)) {
             scrollView.post(() -> scrollView.scrollTo(0, savedY));
@@ -222,8 +256,8 @@ public class MainActivity extends Activity {
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(dp(6), dp(6), dp(6), dp(6));
         nav.setBackground(shape(SURFACE, 28));
-        String[] labels = {"Home", "Calendar", "Insights", "Settings"};
-        String[] icons = {"⌂", "▦", "⌁", "⚙"};
+        String[] labels = { "Home", "Calendar", "Insights", "Settings" };
+        String[] icons = { "⌂", "▦", "⌁", "⚙" };
         for (int i = 0; i < labels.length; i++) {
             final String destination = labels[i];
             boolean active = tab.equals(destination);
@@ -232,7 +266,8 @@ public class MainActivity extends Activity {
             item.setPadding(dp(4), dp(4), dp(4), dp(2));
             TextView icon = bold(icons[i], i == 2 ? 25 : 22, active ? BG : MUTED);
             icon.setGravity(Gravity.CENTER);
-            if (active) icon.setBackground(shape(LIME, 18));
+            if (active)
+                icon.setBackground(shape(LIME, 18));
             item.addView(icon, new LinearLayout.LayoutParams(dp(38), dp(34)));
             TextView caption = bold(labels[i], 10, active ? LIME : MUTED);
             caption.setGravity(Gravity.CENTER);
@@ -242,7 +277,8 @@ public class MainActivity extends Activity {
             item.setClickable(true);
             item.setOnClickListener(v -> {
                 tab = destination;
-                if ("Home".equals(destination)) selectedDate = LocalDate.now();
+                if ("Home".equals(destination))
+                    selectedDate = LocalDate.now();
                 render();
             });
             nav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
@@ -267,7 +303,8 @@ public class MainActivity extends Activity {
         if (action != null) {
             TextView cta = bold(action, 13, LIME);
             cta.setPadding(dp(8), dp(8), 0, dp(8));
-            if (onAction != null) cta.setOnClickListener(v -> onAction.run());
+            if (onAction != null)
+                cta.setOnClickListener(v -> onAction.run());
             line.addView(cta);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -279,7 +316,8 @@ public class MainActivity extends Activity {
     private void tapAnim(View v, Runnable run) {
         v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(60).withEndAction(() -> {
             v.animate().scaleX(1f).scaleY(1f).setDuration(80).start();
-            if (run != null) run.run();
+            if (run != null)
+                run.run();
         }).start();
     }
 
@@ -328,15 +366,23 @@ public class MainActivity extends Activity {
         LinearLayout quick = horizontal();
         quick.setPadding(0, dp(8), 0, 0);
         quick.addView(stat("" + completed(selectedDate), "habits done"), new LinearLayout.LayoutParams(0, -2, 1));
-        quick.addView(stat(formatNumber(value(selectedDate, "water")), "ml water"), new LinearLayout.LayoutParams(0, -2, 1));
-        quick.addView(stat(formatNumber(value(selectedDate, "study")), "study min"), new LinearLayout.LayoutParams(0, -2, 1));
+        quick.addView(stat(formatNumber(value(selectedDate, "water")), "ml water"),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        quick.addView(stat(formatNumber(value(selectedDate, "study")), "study min"),
+                new LinearLayout.LayoutParams(0, -2, 1));
         hero.addView(quick);
 
         section("Recent activities", null, null);
         stepsCard();
-        section("Today’s habits", "See all", () -> { tab = "Calendar"; render(); });
+        section("Today’s habits", "See all", () -> {
+            tab = "Calendar";
+            render();
+        });
         habitCard();
-        section("Daily targets", "Edit", () -> { tab = "Settings"; render(); });
+        section("Daily targets", "Edit", () -> {
+            tab = "Settings";
+            render();
+        });
         metricCard("Water", "water", "ml", "＋", 250);
         metricCard("Study", "study", "min", "▤", 25);
         metricCard("Sleep", "sleep", "min", "◒", 30);
@@ -347,8 +393,10 @@ public class MainActivity extends Activity {
 
     private String greeting() {
         int hour = java.time.LocalTime.now().getHour();
-        if (hour < 12) return "GOOD MORNING";
-        if (hour < 17) return "GOOD AFTERNOON";
+        if (hour < 12)
+            return "GOOD MORNING";
+        if (hour < 17)
+            return "GOOD AFTERNOON";
         return "GOOD EVENING";
     }
 
@@ -372,12 +420,16 @@ public class MainActivity extends Activity {
             item.setGravity(Gravity.CENTER);
             item.setPadding(dp(13), dp(9), dp(13), dp(9));
             item.setBackground(selected ? shape(LIME, 24) : shape(BG, 24));
-            item.addView(text(day.format(DateTimeFormatter.ofPattern("EEE", Locale.US)).toUpperCase(Locale.US), 9, selected ? BG : MUTED));
+            item.addView(text(day.format(DateTimeFormatter.ofPattern("EEE", Locale.US)).toUpperCase(Locale.US), 9,
+                    selected ? BG : MUTED));
             item.addView(bold(day.getDayOfMonth() + "", 17, selected ? BG : WHITE));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(56));
             lp.rightMargin = dp(8);
             days.addView(item, lp);
-            item.setOnClickListener(v -> { selectedDate = day; render(); });
+            item.setOnClickListener(v -> {
+                selectedDate = day;
+                render();
+            });
         }
         TextView drop = pill("Daily  ▾", false, () -> chooseRange());
         days.addView(drop, new LinearLayout.LayoutParams(-2, dp(42)));
@@ -410,7 +462,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams controlLp = new LinearLayout.LayoutParams(-1, dp(42));
         controlLp.topMargin = dp(10);
         boolean tracking = prefs.getBoolean("steps:tracking", false);
-        controls.addView(action(tracking ? "TRACKING ON" : "START TRACKING", !tracking, () -> startSteps()), new LinearLayout.LayoutParams(0, dp(42), 1));
+        controls.addView(action(tracking ? "TRACKING ON" : "START TRACKING", !tracking, () -> startSteps()),
+                new LinearLayout.LayoutParams(0, dp(42), 1));
         LinearLayout.LayoutParams stopLp = new LinearLayout.LayoutParams(0, dp(42), 1);
         stopLp.leftMargin = dp(8);
         controls.addView(action("STOP", tracking, () -> stopSteps()), stopLp);
@@ -430,8 +483,9 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Step counter sensor unavailable", Toast.LENGTH_LONG).show();
             return;
         }
-        if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, 4);
+        if (Build.VERSION.SDK_INT >= 29
+                && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { Manifest.permission.ACTIVITY_RECOGNITION }, 4);
             return;
         }
         startStepsService();
@@ -441,8 +495,9 @@ public class MainActivity extends Activity {
         startForegroundService(new Intent(this, Steps.class));
         prefs.edit().putBoolean("steps:tracking", true).apply();
         Toast.makeText(this, "Step tracking started", Toast.LENGTH_SHORT).show();
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 5);
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 5);
         }
         render();
     }
@@ -492,7 +547,8 @@ public class MainActivity extends Activity {
                 render();
             });
             card.addView(row);
-            if (i < habits.size() - 1) divider(card);
+            if (i < habits.size() - 1)
+                divider(card);
         }
         LinearLayout add = horizontal();
         TextView plus = bold("＋  Add a habit", 14, LIME);
@@ -509,10 +565,14 @@ public class MainActivity extends Activity {
     }
 
     private String habitSubtitle(String habit) {
-        if (habit.equals("Drink water")) return "A glass at a time";
-        if (habit.equals("Study")) return "Make a little progress";
-        if (habit.equals("Move your body")) return "Show up for yourself";
-        if (habit.equals("Read")) return "A few pages count";
+        if (habit.equals("Drink water"))
+            return "A glass at a time";
+        if (habit.equals("Study"))
+            return "Make a little progress";
+        if (habit.equals("Move your body"))
+            return "Show up for yourself";
+        if (habit.equals("Read"))
+            return "A few pages count";
         return "Keep the routine going";
     }
 
@@ -528,21 +588,28 @@ public class MainActivity extends Activity {
     private ArrayList<String> habitList() {
         ArrayList<String> all = new ArrayList<>(Arrays.asList(defaultHabits));
         String custom = prefs.getString("custom", "");
-        if (!custom.isEmpty()) all.addAll(Arrays.asList(custom.split("\n")));
+        if (!custom.isEmpty())
+            all.addAll(Arrays.asList(custom.split("\n")));
         return all;
     }
 
     private int completed(LocalDate day) {
         int count = 0;
-        for (String habit : habitList()) if (prefs.getBoolean(key(day, "habit:" + habit), false)) count++;
+        for (String habit : habitList())
+            if (prefs.getBoolean(key(day, "habit:" + habit), false))
+                count++;
         return count;
     }
 
     private int streakCount() {
         int streak = 0;
         LocalDate day = LocalDate.now();
-        if (completed(day) == 0) day = day.minusDays(1);
-        while (completed(day) > 0 && streak < 365) { streak++; day = day.minusDays(1); }
+        if (completed(day) == 0)
+            day = day.minusDays(1);
+        while (completed(day) > 0 && streak < 365) {
+            streak++;
+            day = day.minusDays(1);
+        }
         return streak;
     }
 
@@ -560,7 +627,8 @@ public class MainActivity extends Activity {
         header.addView(bold(goalText, 13, MUTED));
         card.addView(header);
         if (goal > 0) {
-            android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null,
+                    android.R.attr.progressBarStyleHorizontal);
             bar.setMax(goal);
             bar.setProgress(Math.min(current, goal));
             bar.setProgressTintList(android.content.res.ColorStateList.valueOf(LIME));
@@ -573,10 +641,15 @@ public class MainActivity extends Activity {
         actions.setPadding(0, dp(12), 0, 0);
         TextView minus = action("−" + step, false, () -> addValue(name, -step));
         TextView plus = action("+" + step, true, () -> addValue(name, step));
-        TextView set = action("Set total", false, () -> entry("Set " + title.toLowerCase(Locale.US) + " total", "Whole number in " + unit, value -> {
-            try { putValue(selectedDate, name, Integer.parseInt(value)); render(); }
-            catch (Exception ignored) { Toast.makeText(this, "Enter a whole number", Toast.LENGTH_SHORT).show(); }
-        }));
+        TextView set = action("Set total", false,
+                () -> entry("Set " + title.toLowerCase(Locale.US) + " total", "Whole number in " + unit, value -> {
+                    try {
+                        putValue(selectedDate, name, Integer.parseInt(value));
+                        render();
+                    } catch (Exception ignored) {
+                        Toast.makeText(this, "Enter a whole number", Toast.LENGTH_SHORT).show();
+                    }
+                }));
         actions.addView(minus, new LinearLayout.LayoutParams(0, dp(42), 1));
         LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(0, dp(42), 1);
         plusLp.leftMargin = dp(8);
@@ -606,7 +679,8 @@ public class MainActivity extends Activity {
             int start = Math.max(0, lines.length - 3);
             StringBuilder sb = new StringBuilder();
             for (int i = start; i < lines.length; i++) {
-                if (i > start) sb.append("\n");
+                if (i > start)
+                    sb.append("\n");
                 sb.append(lines[i]);
             }
             previewText = sb.toString();
@@ -635,30 +709,37 @@ public class MainActivity extends Activity {
         })));
     }
 
-    private interface SaveText { void save(String value); }
+    private interface SaveText {
+        void save(String value);
+    }
+
     private void entry(String title, String hint, SaveText save) {
         EditText input = new EditText(this);
         input.setSingleLine(false);
         input.setTextColor(WHITE);
         input.setHintTextColor(MUTED);
-        if (hint != null) input.setHint(hint);
+        if (hint != null)
+            input.setHint(hint);
         input.setPadding(dp(14), dp(12), dp(14), dp(12));
         input.setBackground(shape(SURFACE_2, 14));
-        if (title.startsWith("Set ")) input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        if (title.startsWith("Set "))
+            input.setInputType(InputType.TYPE_CLASS_NUMBER);
         new AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
                 .setTitle(title).setView(input)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Save", (dialog, which) -> {
                     String value = input.getText().toString().trim();
-                    if (!value.isEmpty() && save != null) save.save(value);
+                    if (!value.isEmpty() && save != null)
+                        save.save(value);
                 }).show();
     }
 
     private void chooseRange() {
         new AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
                 .setTitle("Activity range")
-                .setItems(new String[]{"Daily", "Weekly", "Monthly"}, (dialog, which) -> {
-                    Toast.makeText(this, new String[]{"Daily view", "Weekly view", "Monthly view"}[which], Toast.LENGTH_SHORT).show();
+                .setItems(new String[] { "Daily", "Weekly", "Monthly" }, (dialog, which) -> {
+                    Toast.makeText(this, new String[] { "Daily view", "Weekly view", "Monthly view" }[which],
+                            Toast.LENGTH_SHORT).show();
                 }).show();
     }
 
@@ -670,16 +751,22 @@ public class MainActivity extends Activity {
         content.addView(header);
         LinearLayout monthRow = horizontal();
         monthRow.setPadding(0, dp(13), 0, dp(14));
-        TextView previous = action("‹", false, () -> { selectedDate = selectedDate.minusMonths(1); render(); });
+        TextView previous = action("‹", false, () -> {
+            selectedDate = selectedDate.minusMonths(1);
+            render();
+        });
         monthRow.addView(previous, new LinearLayout.LayoutParams(dp(42), dp(42)));
         TextView monthName = bold(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)), 17, WHITE);
         monthName.setGravity(Gravity.CENTER);
         monthRow.addView(monthName, new LinearLayout.LayoutParams(0, -2, 1));
-        monthRow.addView(action("›", false, () -> { selectedDate = selectedDate.plusMonths(1); render(); }), new LinearLayout.LayoutParams(dp(42), dp(42)));
+        monthRow.addView(action("›", false, () -> {
+            selectedDate = selectedDate.plusMonths(1);
+            render();
+        }), new LinearLayout.LayoutParams(dp(42), dp(42)));
         content.addView(monthRow);
         LinearLayout calendar = card();
         LinearLayout week = horizontal();
-        String[] weekdays = {"M", "T", "W", "T", "F", "S", "S"};
+        String[] weekdays = { "M", "T", "W", "T", "F", "S", "S" };
         for (String day : weekdays) {
             TextView cell = bold(day, 12, MUTED);
             cell.setGravity(Gravity.CENTER);
@@ -690,7 +777,10 @@ public class MainActivity extends Activity {
         int cells = ((offset + month.lengthOfMonth() + 6) / 7) * 7;
         LinearLayout row = null;
         for (int i = 0; i < cells; i++) {
-            if (i % 7 == 0) { row = horizontal(); calendar.addView(row); }
+            if (i % 7 == 0) {
+                row = horizontal();
+                calendar.addView(row);
+            }
             int dayNumber = i - offset + 1;
             if (dayNumber < 1 || dayNumber > month.lengthOfMonth()) {
                 row.addView(new View(this), new LinearLayout.LayoutParams(0, dp(48), 1));
@@ -710,8 +800,12 @@ public class MainActivity extends Activity {
                 dotLp.topMargin = dp(3);
                 box.addView(dot, dotLp);
             }
-            if (selected) box.setBackground(shape(LIME, 18));
-            box.setOnClickListener(v -> { selectedDate = day; render(); });
+            if (selected)
+                box.setBackground(shape(LIME, 18));
+            box.setOnClickListener(v -> {
+                selectedDate = day;
+                render();
+            });
             row.addView(box, new LinearLayout.LayoutParams(0, dp(48), 1));
         }
         LinearLayout selected = card();
@@ -719,13 +813,17 @@ public class MainActivity extends Activity {
         selected.addView(text("Keep showing up for yourself.", 12, MUTED));
         LinearLayout summary = horizontal();
         summary.setPadding(0, dp(14), 0, dp(5));
-        summary.addView(stat(completed(selectedDate) + "/" + habitList().size(), "habits done"), new LinearLayout.LayoutParams(0, -2, 1));
-        summary.addView(stat(formatNumber(value(selectedDate, "steps")), "steps"), new LinearLayout.LayoutParams(0, -2, 1));
-        summary.addView(stat(formatNumber(value(selectedDate, "study")), "study min"), new LinearLayout.LayoutParams(0, -2, 1));
+        summary.addView(stat(completed(selectedDate) + "/" + habitList().size(), "habits done"),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        summary.addView(stat(formatNumber(value(selectedDate, "steps")), "steps"),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        summary.addView(stat(formatNumber(value(selectedDate, "study")), "study min"),
+                new LinearLayout.LayoutParams(0, -2, 1));
         selected.addView(summary);
         section("Habits for this day", "Add", () -> entry("New daily habit", null, value -> {
             String old = prefs.getString("custom", "");
-            if (!habitList().contains(value)) prefs.edit().putString("custom", old.isEmpty() ? value : old + "\n" + value).apply();
+            if (!habitList().contains(value))
+                prefs.edit().putString("custom", old.isEmpty() ? value : old + "\n" + value).apply();
             render();
         }));
         habitCard();
@@ -737,23 +835,28 @@ public class MainActivity extends Activity {
         LinearLayout card = card();
         String raw = prefs.getString("recurring:list", "");
         if (raw.isEmpty()) {
-            card.addView(text("Nothing scheduled. Tap Add to set a recurring item (e.g. B12 every 2 days).", 12, MUTED));
+            card.addView(
+                    text("Nothing scheduled. Tap Add to set a recurring item (e.g. B12 every 2 days).", 12, MUTED));
             return;
         }
         String[] items = raw.split("\n");
         int shown = 0;
         for (String item : items) {
             String[] parts = item.split("\\|");
-            if (parts.length != 3) continue;
+            if (parts.length != 3)
+                continue;
             String name = parts[0];
             LocalDate start;
             int interval;
             try {
                 start = LocalDate.parse(parts[1]);
                 interval = Math.max(1, Integer.parseInt(parts[2]));
-            } catch (Exception e) { continue; }
+            } catch (Exception e) {
+                continue;
+            }
             long diff = java.time.temporal.ChronoUnit.DAYS.between(start, selectedDate);
-            if (diff < 0 || diff % interval != 0) continue;
+            if (diff < 0 || diff % interval != 0)
+                continue;
             shown++;
             boolean done = prefs.getBoolean(key(selectedDate, "rec:" + name), false);
             LinearLayout row = horizontal();
@@ -771,7 +874,8 @@ public class MainActivity extends Activity {
                 StringBuilder sb = new StringBuilder();
                 for (String it : items) {
                     if (!it.equals(item)) {
-                        if (sb.length() > 0) sb.append("\n");
+                        if (sb.length() > 0)
+                            sb.append("\n");
                         sb.append(it);
                     }
                 }
@@ -817,7 +921,8 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Save", (d, w) -> {
                     String name = nameInput.getText().toString().trim().replace("|", " ").replace("\n", " ");
                     String intStr = intervalInput.getText().toString().trim();
-                    if (name.isEmpty() || intStr.isEmpty()) return;
+                    if (name.isEmpty() || intStr.isEmpty())
+                        return;
                     try {
                         int interval = Math.max(1, Integer.parseInt(intStr));
                         String entry = name + "|" + selectedDate.toString() + "|" + interval;
@@ -861,7 +966,9 @@ public class MainActivity extends Activity {
         exerciseRow.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         exerciseRow.addView(action("›", false, () -> cycleExercise(1)), new LinearLayout.LayoutParams(dp(42), dp(42)));
         timer.addView(exerciseRow);
-        timer.addView(text("SET " + (value(selectedDate, "sets") + 1) + "  /  " + Math.max(4, value(selectedDate, "sets") + 1), 11, MUTED));
+        timer.addView(text(
+                "SET " + (value(selectedDate, "sets") + 1) + "  /  " + Math.max(4, value(selectedDate, "sets") + 1), 11,
+                MUTED));
 
         section("Current set", null, null);
         LinearLayout controls = card();
@@ -874,7 +981,10 @@ public class MainActivity extends Activity {
         controls.addView(row);
         LinearLayout drop = horizontal();
         drop.setGravity(Gravity.CENTER);
-        TextView dropSet = action("＋  ADD DROP SET" + (dropSets > 0 ? "  (" + dropSets + ")" : ""), false, () -> { dropSets++; render(); });
+        TextView dropSet = action("＋  ADD DROP SET" + (dropSets > 0 ? "  (" + dropSets + ")" : ""), false, () -> {
+            dropSets++;
+            render();
+        });
         LinearLayout.LayoutParams dropLp = new LinearLayout.LayoutParams(-2, dp(40));
         dropLp.topMargin = dp(14);
         drop.addView(dropSet, dropLp);
@@ -888,7 +998,8 @@ public class MainActivity extends Activity {
         logCard("Workout details", "Exercise / sets / reps / weight");
         LinearLayout history = card();
         history.addView(bold("Today’s activity", 17, WHITE));
-        history.addView(text(value(selectedDate, "sets") + " sets  ·  " + formatNumber(value(selectedDate, "volume")) + " kg total volume", 12, MUTED));
+        history.addView(text(value(selectedDate, "sets") + " sets  ·  " + formatNumber(value(selectedDate, "volume"))
+                + " kg total volume", 12, MUTED));
     }
 
     private long workoutElapsedMs() {
@@ -942,9 +1053,11 @@ public class MainActivity extends Activity {
     }
 
     private void cycleExercise(int direction) {
-        String[] exercises = {"Barbell squat", "Bench press", "Deadlift", "Overhead press", "Lat pulldown"};
+        String[] exercises = { "Barbell squat", "Bench press", "Deadlift", "Overhead press", "Lat pulldown" };
         int current = 0;
-        for (int i = 0; i < exercises.length; i++) if (exercises[i].equals(exercise)) current = i;
+        for (int i = 0; i < exercises.length; i++)
+            if (exercises[i].equals(exercise))
+                current = i;
         exercise = exercises[(current + direction + exercises.length) % exercises.length];
         render();
     }
@@ -958,7 +1071,10 @@ public class MainActivity extends Activity {
         LinearLayout adjust = horizontal();
         adjust.setGravity(Gravity.CENTER);
         TextView minus = controlKey("−", () -> {
-            if (isReps) reps = Math.max(1, reps - 1); else weight = Math.max(0, weight - 2);
+            if (isReps)
+                reps = Math.max(1, reps - 1);
+            else
+                weight = Math.max(0, weight - 2);
             render();
         });
         adjust.addView(minus, new LinearLayout.LayoutParams(dp(38), dp(38)));
@@ -966,7 +1082,10 @@ public class MainActivity extends Activity {
         number.setGravity(Gravity.CENTER);
         adjust.addView(number, new LinearLayout.LayoutParams(0, dp(44), 1));
         TextView plus = controlKey("+", () -> {
-            if (isReps) reps = Math.min(100, reps + 1); else weight = Math.min(1000, weight + 2);
+            if (isReps)
+                reps = Math.min(100, reps + 1);
+            else
+                weight = Math.min(1000, weight + 2);
             render();
         });
         adjust.addView(plus, new LinearLayout.LayoutParams(dp(38), dp(38)));
@@ -990,7 +1109,8 @@ public class MainActivity extends Activity {
         putValue(selectedDate, "volume", value(selectedDate, "volume") + reps * weight);
         String logKey = key(selectedDate, "log:Workout details");
         String old = prefs.getString(logKey, "");
-        String item = exercise + " · " + reps + " reps × " + weight + " kg" + (dropSets > 0 ? " · " + dropSets + " drop sets" : "");
+        String item = exercise + " · " + reps + " reps × " + weight + " kg"
+                + (dropSets > 0 ? " · " + dropSets + " drop sets" : "");
         prefs.edit().putString(logKey, old.isEmpty() ? item : old + "\n" + item).apply();
         dropSets = 0;
         Toast.makeText(this, "Set logged", Toast.LENGTH_SHORT).show();
@@ -1004,26 +1124,36 @@ public class MainActivity extends Activity {
         heading.addView(text("YOUR PROGRESS", 11, LIME));
         heading.addView(bold("Insights", 24, WHITE));
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
-        header.addView(action("‹", false, () -> { selectedDate = selectedDate.minusMonths(1); render(); }), new LinearLayout.LayoutParams(dp(42), dp(42)));
+        header.addView(action("‹", false, () -> {
+            selectedDate = selectedDate.minusMonths(1);
+            render();
+        }), new LinearLayout.LayoutParams(dp(42), dp(42)));
         TextView monthName = bold(month.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.US)), 13, WHITE);
         monthName.setGravity(Gravity.CENTER);
         header.addView(monthName, new LinearLayout.LayoutParams(dp(74), -2));
-        header.addView(action("›", false, () -> { selectedDate = selectedDate.plusMonths(1); render(); }), new LinearLayout.LayoutParams(dp(42), dp(42)));
+        header.addView(action("›", false, () -> {
+            selectedDate = selectedDate.plusMonths(1);
+            render();
+        }), new LinearLayout.LayoutParams(dp(42), dp(42)));
         content.addView(header);
 
         LinearLayout metrics = vertical();
         metrics.setPadding(0, dp(15), 0, dp(1));
         LinearLayout first = horizontal();
-        first.addView(insightTile("◷", "Training time", minutesAsHours(monthTotal(month, "workout"))), new LinearLayout.LayoutParams(0, dp(104), 1));
+        first.addView(insightTile("◷", "Training time", minutesAsHours(monthTotal(month, "workout"))),
+                new LinearLayout.LayoutParams(0, dp(104), 1));
         View gap = new View(this);
         first.addView(gap, new LinearLayout.LayoutParams(dp(10), 1));
-        first.addView(insightTile("✣", "Total volume", formatNumber(monthTotal(month, "volume")) + " kg"), new LinearLayout.LayoutParams(0, dp(104), 1));
+        first.addView(insightTile("✣", "Total volume", formatNumber(monthTotal(month, "volume")) + " kg"),
+                new LinearLayout.LayoutParams(0, dp(104), 1));
         metrics.addView(first);
         LinearLayout second = horizontal();
         second.setPadding(0, dp(10), 0, 0);
-        second.addView(insightTile("▦", "Workouts", monthWorkoutCount(month) + ""), new LinearLayout.LayoutParams(0, dp(104), 1));
+        second.addView(insightTile("▦", "Workouts", monthWorkoutCount(month) + ""),
+                new LinearLayout.LayoutParams(0, dp(104), 1));
         second.addView(new View(this), new LinearLayout.LayoutParams(dp(10), 1));
-        second.addView(insightTile("⌁", "Total sets", formatNumber(monthTotal(month, "sets"))), new LinearLayout.LayoutParams(0, dp(104), 1));
+        second.addView(insightTile("⌁", "Total sets", formatNumber(monthTotal(month, "sets"))),
+                new LinearLayout.LayoutParams(0, dp(104), 1));
         metrics.addView(second);
         content.addView(metrics);
 
@@ -1050,7 +1180,8 @@ public class MainActivity extends Activity {
                 LinearLayout recent = card();
                 recent.addView(text(day.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)), 11, MUTED));
                 recent.addView(bold(log.split("\n")[0], 15, WHITE));
-                recent.addView(text(formatNumber(value(day, "volume")) + " kg  ·  " + value(day, "workout") + " min", 11, MUTED));
+                recent.addView(text(formatNumber(value(day, "volume")) + " kg  ·  " + value(day, "workout") + " min",
+                        11, MUTED));
             }
         }
     }
@@ -1067,7 +1198,9 @@ public class MainActivity extends Activity {
         return tile;
     }
 
-    private String minutesAsHours(int minutes) { return String.format(Locale.US, "%.1f hrs", minutes / 60.0); }
+    private String minutesAsHours(int minutes) {
+        return String.format(Locale.US, "%.1f hrs", minutes / 60.0);
+    }
 
     private int monthTotal(YearMonth month, String name) {
         int total = 0;
@@ -1080,7 +1213,9 @@ public class MainActivity extends Activity {
 
     private int monthWorkoutCount(YearMonth month) {
         int count = 0;
-        for (int day = 1; day <= month.lengthOfMonth(); day++) if (value(month.atDay(day), "sets") > 0) count++;
+        for (int day = 1; day <= month.lengthOfMonth(); day++)
+            if (value(month.atDay(day), "sets") > 0)
+                count++;
         return count;
     }
 
@@ -1097,12 +1232,13 @@ public class MainActivity extends Activity {
         content.addView(bold("Settings", 24, WHITE));
         content.addView(text("Make your daily plan feel like yours.", 12, MUTED));
         section("Goals", null, null);
-        goalCard("Step goal", "steps", 8000, "steps");
-        goalCard("Water goal", "waterGoal", 2000, "ml");
-        goalCard("Study goal", "studyGoal", 60, "min");
+        goalCard("Daily steps", "steps", 8000, "steps / day", "⌁", LIME);
+        goalCard("Water intake", "waterGoal", 2000, "ml / day", "💧", 0xff4da6ff);
+        goalCard("Focus time", "studyGoal", 60, "min / day", "📖", 0xffa78bfa);
         section("Your habits", "＋ Add", () -> entry("New daily habit", null, value -> {
             String old = prefs.getString("custom", "");
-            if (!habitList().contains(value)) prefs.edit().putString("custom", old.isEmpty() ? value : old + "\n" + value).apply();
+            if (!habitList().contains(value))
+                prefs.edit().putString("custom", old.isEmpty() ? value : old + "\n" + value).apply();
             render();
         }));
         LinearLayout habits = card();
@@ -1115,35 +1251,55 @@ public class MainActivity extends Activity {
         }
         LinearLayout privacy = card();
         privacy.addView(bold("Private by design", 16, WHITE));
-        privacy.addView(text("Your daily data is stored on this device. There is no account or cloud sync.", 12, MUTED));
+        privacy.addView(
+                text("Your daily data is stored on this device. There is no account or cloud sync.", 12, MUTED));
     }
 
-    private void goalCard(String title, String name, int fallback, String unit) {
+    private void goalCard(String title, String name, int fallback, String unit, String icon, int accent) {
         LinearLayout card = card();
-        LinearLayout row = horizontal();
-        row.addView(bold(title, 16, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(bold(formatNumber(prefs.getInt("goal:" + name, fallback)) + " " + unit, 14, LIME));
-        card.addView(row);
-        card.addView(action("Change goal", false, () -> entry("Set " + title.toLowerCase(Locale.US), "Whole number in " + unit, value -> {
+        LinearLayout top = horizontal();
+        TextView badge = bold(icon, 16, accent);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(shape(SURFACE_2, 12));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(38), dp(38));
+        bp.rightMargin = dp(12);
+        top.addView(badge, bp);
+        LinearLayout copy = vertical();
+        copy.addView(bold(title, 15, WHITE));
+        copy.addView(text("Daily target", 11, MUTED));
+        top.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
+        top.addView(bold("✎", 15, MUTED));
+        card.addView(top);
+        LinearLayout bottom = horizontal();
+        bottom.setPadding(0, dp(12), 0, 0);
+        bottom.addView(bold(formatNumber(prefs.getInt("goal:" + name, fallback)), 22, accent));
+        bottom.addView(text("  " + unit, 12, MUTED));
+        card.addView(bottom);
+        card.setOnClickListener(v -> tapAnim(v, () -> entry("Set " + title.toLowerCase(Locale.US), "Whole number", value -> {
             try { prefs.edit().putInt("goal:" + name, Math.max(1, Integer.parseInt(value))).apply(); render(); }
             catch (Exception ignored) { Toast.makeText(this, "Enter a whole number", Toast.LENGTH_SHORT).show(); }
         })));
     }
 
-    private int stepGoal() { return prefs.getInt("goal:steps", 8000); }
+    private int stepGoal() {
+        return prefs.getInt("goal:steps", 8000);
+    }
 
     private class ProgressRing extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float progress;
         private final int done;
         private final int total;
+
         ProgressRing(Activity context, int done, int total) {
             super(context);
             this.done = done;
             this.total = Math.max(1, total);
-            this.progress = Math.max(0f, Math.min(1f, done / (float)this.total));
+            this.progress = Math.max(0f, Math.min(1f, done / (float) this.total));
         }
-        @Override protected void onDraw(Canvas canvas) {
+
+        @Override
+        protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float cx = getWidth() / 2f, cy = getHeight() / 2f;
             float radius = Math.min(cx, cy) - dp(10);
@@ -1154,7 +1310,8 @@ public class MainActivity extends Activity {
             canvas.drawCircle(cx, cy, radius, paint);
             if (progress > 0) {
                 paint.setColor(LIME);
-                canvas.drawArc(new RectF(cx - radius, cy - radius, cx + radius, cy + radius), -90, 360 * progress, false, paint);
+                canvas.drawArc(new RectF(cx - radius, cy - radius, cx + radius, cy + radius), -90, 360 * progress,
+                        false, paint);
             }
             paint.setStyle(Paint.Style.FILL);
             paint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
@@ -1171,20 +1328,26 @@ public class MainActivity extends Activity {
 
     private class StepChart extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        StepChart(Activity context) { super(context); }
-        @Override protected void onDraw(Canvas canvas) {
+
+        StepChart(Activity context) {
+            super(context);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float w = getWidth(), h = getHeight();
             float pad = dp(5), base = h - dp(19), chartH = h - dp(35), gap = dp(12);
             float barW = (w - pad * 2 - gap * 6) / 7f;
             int max = 1;
-            for (int i = 6; i >= 0; i--) max = Math.max(max, value(selectedDate.minusDays(i), "steps"));
+            for (int i = 6; i >= 0; i--)
+                max = Math.max(max, value(selectedDate.minusDays(i), "steps"));
             paint.setColor(0xff363c3d);
             paint.setStrokeWidth(dp(1));
             canvas.drawLine(pad, base, w - pad, base, paint);
             for (int i = 0; i < 7; i++) {
                 LocalDate d = selectedDate.minusDays(6 - i);
-                float amount = value(d, "steps") / (float)max;
+                float amount = value(d, "steps") / (float) max;
                 float barH = Math.max(dp(6), chartH * amount);
                 float left = pad + i * (barW + gap);
                 RectF rect = new RectF(left, base - barH, left + barW, base);
@@ -1194,7 +1357,8 @@ public class MainActivity extends Activity {
                 paint.setTextAlign(Paint.Align.CENTER);
                 paint.setTextSize(dp(9));
                 paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-                canvas.drawText(d.format(DateTimeFormatter.ofPattern("EE", Locale.US)).substring(0, 1), left + barW / 2, h - dp(4), paint);
+                canvas.drawText(d.format(DateTimeFormatter.ofPattern("EE", Locale.US)).substring(0, 1), left + barW / 2,
+                        h - dp(4), paint);
             }
         }
     }
@@ -1202,8 +1366,14 @@ public class MainActivity extends Activity {
     private class VolumeChart extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final YearMonth month;
-        VolumeChart(Activity context, YearMonth month) { super(context); this.month = month; }
-        @Override protected void onDraw(Canvas canvas) {
+
+        VolumeChart(Activity context, YearMonth month) {
+            super(context);
+            this.month = month;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float width = getWidth(), height = getHeight();
             float left = dp(8), right = width - dp(8), top = dp(20), bottom = height - dp(24);
@@ -1214,7 +1384,8 @@ public class MainActivity extends Activity {
                 vals[week] += value(month.atDay(day), "volume");
             }
             float max = 1;
-            for (float value : vals) max = Math.max(max, value);
+            for (float value : vals)
+                max = Math.max(max, value);
             float stepX = (right - left) / (weeks - 1);
             float chartH = bottom - top;
             Path line = new Path();
@@ -1222,19 +1393,24 @@ public class MainActivity extends Activity {
             for (int i = 0; i < weeks; i++) {
                 float x = left + i * stepX;
                 float y = bottom - (vals[i] / max) * chartH * 0.86f - dp(4);
-                if (i == 0) { line.moveTo(x, y); fill.moveTo(x, bottom); fill.lineTo(x, y); }
-                else {
+                if (i == 0) {
+                    line.moveTo(x, y);
+                    fill.moveTo(x, bottom);
+                    fill.lineTo(x, y);
+                } else {
                     float px = left + (i - 1) * stepX;
                     float py = bottom - (vals[i - 1] / max) * chartH * 0.86f - dp(4);
                     float mid = (px + x) / 2;
                     line.cubicTo(mid, py, mid, y, x, y);
                     fill.cubicTo(mid, py, mid, y, x, y);
                 }
-                if (i == weeks - 1) fill.lineTo(x, bottom);
+                if (i == weeks - 1)
+                    fill.lineTo(x, bottom);
             }
             fill.close();
             paint.setStyle(Paint.Style.FILL);
-            paint.setShader(new android.graphics.LinearGradient(0, top, 0, bottom, 0x663f6c1f, 0x003f6c1f, android.graphics.Shader.TileMode.CLAMP));
+            paint.setShader(new android.graphics.LinearGradient(0, top, 0, bottom, 0x663f6c1f, 0x003f6c1f,
+                    android.graphics.Shader.TileMode.CLAMP));
             canvas.drawPath(fill, paint);
             paint.setShader(null);
             paint.setStyle(Paint.Style.STROKE);
@@ -1247,8 +1423,9 @@ public class MainActivity extends Activity {
             paint.setTextSize(dp(9));
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-            String[] labels = {"Week 1", "Week 2", "Week 3", "Week 4"};
-            for (int i = 0; i < weeks; i++) canvas.drawText(labels[i], left + i * stepX, height - dp(4), paint);
+            String[] labels = { "Week 1", "Week 2", "Week 3", "Week 4" };
+            for (int i = 0; i < weeks; i++)
+                canvas.drawText(labels[i], left + i * stepX, height - dp(4), paint);
         }
     }
 }
