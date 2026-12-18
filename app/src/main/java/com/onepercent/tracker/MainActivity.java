@@ -670,9 +670,15 @@ public class MainActivity extends Activity {
 
     private void logCard(String title, String hint) {
         LinearLayout card = card();
-        card.addView(bold(title, 17, WHITE));
+        LinearLayout header = horizontal();
+        String icon = title.equals("Medication") ? "💊  " : "✎  ";
+        header.addView(bold(icon + title, 17, WHITE), new LinearLayout.LayoutParams(0, -2, 1));
         String k = key(selectedDate, "log:" + title);
         String old = prefs.getString(k, "");
+        if (!old.isEmpty()) {
+            header.addView(text("Tap to read", 11, LIME));
+        }
+        card.addView(header);
         String previewText = hint;
         if (!old.isEmpty()) {
             String[] lines = old.split("\n");
@@ -702,11 +708,13 @@ public class MainActivity extends Activity {
             });
         }
         card.addView(preview);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(-1, dp(42));
+        btnLp.topMargin = dp(4);
         card.addView(action("＋  Add entry", true, () -> entry(title, hint, value -> {
             String previous = prefs.getString(k, "");
             prefs.edit().putString(k, previous.isEmpty() ? value : previous + "\n" + value).apply();
             render();
-        })));
+        })), btnLp);
     }
 
     private interface SaveText {
@@ -1275,10 +1283,15 @@ public class MainActivity extends Activity {
         bottom.addView(bold(formatNumber(prefs.getInt("goal:" + name, fallback)), 22, accent));
         bottom.addView(text("  " + unit, 12, MUTED));
         card.addView(bottom);
-        card.setOnClickListener(v -> tapAnim(v, () -> entry("Set " + title.toLowerCase(Locale.US), "Whole number", value -> {
-            try { prefs.edit().putInt("goal:" + name, Math.max(1, Integer.parseInt(value))).apply(); render(); }
-            catch (Exception ignored) { Toast.makeText(this, "Enter a whole number", Toast.LENGTH_SHORT).show(); }
-        })));
+        card.setOnClickListener(
+                v -> tapAnim(v, () -> entry("Set " + title.toLowerCase(Locale.US), "Whole number", value -> {
+                    try {
+                        prefs.edit().putInt("goal:" + name, Math.max(1, Integer.parseInt(value))).apply();
+                        render();
+                    } catch (Exception ignored) {
+                        Toast.makeText(this, "Enter a whole number", Toast.LENGTH_SHORT).show();
+                    }
+                })));
     }
 
     private int stepGoal() {
