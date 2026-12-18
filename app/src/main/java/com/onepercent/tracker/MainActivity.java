@@ -222,8 +222,8 @@ public class MainActivity extends Activity {
         nav.setGravity(Gravity.CENTER);
         nav.setPadding(dp(6), dp(6), dp(6), dp(6));
         nav.setBackground(shape(SURFACE, 28));
-        String[] labels = {"Home", "Calendar", "Log", "Insights", "Settings"};
-        String[] icons = {"⌂", "▦", "+", "⌁", "⚙"};
+        String[] labels = {"Home", "Calendar", "Insights", "Settings"};
+        String[] icons = {"⌂", "▦", "⌁", "⚙"};
         for (int i = 0; i < labels.length; i++) {
             final String destination = labels[i];
             boolean active = tab.equals(destination);
