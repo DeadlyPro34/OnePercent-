@@ -45,7 +45,13 @@ public class MainActivity extends Activity {
     private LinearLayout page;
     private LinearLayout content;
     private TextView liveSteps;
+    private TextView liveKm;
+    private TextView liveCal;
+    private TextView liveGoal;
+    private StepChart stepChart;
     private TextView timerLabel;
+    private ScrollView scrollView;
+    private String lastRenderedTab = "";
     private LocalDate selectedDate = LocalDate.now();
     private LocalDate observedToday = LocalDate.now();
     private String tab = "Home";
@@ -54,6 +60,7 @@ public class MainActivity extends Activity {
     private int weight = 55;
     private int dropSets = 0;
     private long workoutStartedAt;
+    private long workoutAccumMs;
     private boolean workoutRunning;
     private final Handler handler = new Handler();
     private final String[] defaultHabits = {"Move your body", "Study", "Drink water", "Read", "Skincare"};
@@ -65,9 +72,14 @@ public class MainActivity extends Activity {
                 if (selectedDate.equals(observedToday) && tab.equals("Home")) selectedDate = now;
                 observedToday = now;
             }
-            if (liveSteps != null) liveSteps.setText(String.format(Locale.getDefault(), "%s", formatNumber(value(selectedDate, "steps"))));
+            int steps = value(selectedDate, "steps");
+            if (liveSteps != null) liveSteps.setText(String.format(Locale.getDefault(), "%s", formatNumber(steps)));
+            if (liveKm != null) liveKm.setText(String.format(Locale.US, "%.1f", steps * 0.000762));
+            if (liveCal != null) liveCal.setText(formatNumber(Math.round(steps * 0.04f)));
+            if (liveGoal != null) liveGoal.setText(formatNumber(steps) + " / " + formatNumber(stepGoal()));
+            if (stepChart != null) stepChart.invalidate();
             if (timerLabel != null && workoutRunning) {
-                long elapsed = (System.currentTimeMillis() - workoutStartedAt) / 1000L;
+                long elapsed = Math.max(0, (workoutAccumMs + (System.currentTimeMillis() - workoutStartedAt)) / 1000L);
                 timerLabel.setText(String.format(Locale.US, "%02d:%02d", elapsed / 60, elapsed % 60));
             }
             handler.postDelayed(this, 1000);
@@ -77,6 +89,9 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("life", MODE_PRIVATE);
+        workoutRunning = prefs.getBoolean("workout:running", false);
+        workoutStartedAt = prefs.getLong("workout:startedAt", 0L);
+        workoutAccumMs = prefs.getLong("workout:accumMs", 0L);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
@@ -151,20 +166,25 @@ public class MainActivity extends Activity {
     }
 
     private void render() {
+        int savedY = (scrollView != null) ? scrollView.getScrollY() : 0;
         liveSteps = null;
+        liveKm = null;
+        liveCal = null;
+        liveGoal = null;
+        stepChart = null;
         timerLabel = null;
         page = vertical();
         page.setBackgroundColor(BG);
         page.setPadding(dp(18), dp(8), dp(18), dp(8));
         setContentView(page);
         page.addView(topBar(), new LinearLayout.LayoutParams(-1, dp(60)));
-        ScrollView scroll = new ScrollView(this);
-        scroll.setClipToPadding(false);
-        scroll.setFillViewport(false);
+        scrollView = new ScrollView(this);
+        scrollView.setClipToPadding(false);
+        scrollView.setFillViewport(false);
         content = vertical();
         content.setPadding(0, dp(8), 0, dp(18));
-        scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
-        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        scrollView.addView(content, new ScrollView.LayoutParams(-1, -2));
+        page.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1));
         page.addView(bottomNav(), new LinearLayout.LayoutParams(-1, dp(76)));
         switch (tab) {
             case "Calendar": calendarScreen(); break;
@@ -173,6 +193,10 @@ public class MainActivity extends Activity {
             case "Settings": settingsScreen(); break;
             default: homeScreen(); break;
         }
+        if (tab.equals(lastRenderedTab)) {
+            scrollView.post(() -> scrollView.scrollTo(0, savedY));
+        }
+        lastRenderedTab = tab;
     }
 
     private View topBar() {
@@ -366,11 +390,15 @@ public class MainActivity extends Activity {
         LinearLayout stepBox = stepStat(formatNumber(value(selectedDate, "steps")), "Steps");
         liveSteps = (TextView) stepBox.getChildAt(0);
         stats.addView(stepBox, new LinearLayout.LayoutParams(0, -2, 1));
-        stats.addView(stepStat(String.format(Locale.US, "%.1f", value(selectedDate, "steps") * 0.000762), "Km"), new LinearLayout.LayoutParams(0, -2, 1));
-        stats.addView(stepStat(formatNumber(Math.round(value(selectedDate, "steps") * 0.11f)), "Cal"), new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout kmBox = stepStat(String.format(Locale.US, "%.1f", value(selectedDate, "steps") * 0.000762), "Km");
+        liveKm = (TextView) kmBox.getChildAt(0);
+        stats.addView(kmBox, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout calBox = stepStat(formatNumber(Math.round(value(selectedDate, "steps") * 0.04f)), "Cal");
+        liveCal = (TextView) calBox.getChildAt(0);
+        stats.addView(calBox, new LinearLayout.LayoutParams(0, -2, 1));
         card.addView(stats);
-        StepChart chart = new StepChart(this);
-        card.addView(chart, new LinearLayout.LayoutParams(-1, dp(112)));
+        stepChart = new StepChart(this);
+        card.addView(stepChart, new LinearLayout.LayoutParams(-1, dp(112)));
         LinearLayout controls = horizontal();
         LinearLayout.LayoutParams controlLp = new LinearLayout.LayoutParams(-1, dp(42));
         controlLp.topMargin = dp(10);
@@ -383,7 +411,8 @@ public class MainActivity extends Activity {
         track.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = text("Daily goal", 12, MUTED);
         track.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        track.addView(text(formatNumber(value(selectedDate, "steps")) + " / " + formatNumber(stepGoal()), 12, WHITE));
+        liveGoal = text(formatNumber(value(selectedDate, "steps")) + " / " + formatNumber(stepGoal()), 12, WHITE);
+        track.addView(liveGoal);
         card.addView(track);
     }
 
@@ -494,6 +523,7 @@ public class MainActivity extends Activity {
     private int streakCount() {
         int streak = 0;
         LocalDate day = LocalDate.now();
+        if (completed(day) == 0) day = day.minusDays(1);
         while (completed(day) > 0 && streak < 365) { streak++; day = day.minusDays(1); }
         return streak;
     }
@@ -503,8 +533,24 @@ public class MainActivity extends Activity {
         LinearLayout header = horizontal();
         TextView label = bold(icon + "   " + title, 18, WHITE);
         header.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
-        header.addView(bold(formatNumber(value(selectedDate, name)) + " " + unit, 13, MUTED));
+        int current = value(selectedDate, name);
+        int goal = name.equals("water") ? prefs.getInt("goal:waterGoal", 2000)
+                : (name.equals("study") ? prefs.getInt("goal:studyGoal", 60) : 0);
+        String goalText = goal > 0
+                ? formatNumber(current) + " / " + formatNumber(goal) + " " + unit
+                : formatNumber(current) + " " + unit;
+        header.addView(bold(goalText, 13, MUTED));
         card.addView(header);
+        if (goal > 0) {
+            android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(goal);
+            bar.setProgress(Math.min(current, goal));
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(LIME));
+            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(SURFACE_2));
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(6));
+            bp.topMargin = dp(8);
+            card.addView(bar, bp);
+        }
         LinearLayout actions = horizontal();
         actions.setPadding(0, dp(12), 0, 0);
         TextView minus = action("−" + step, false, () -> addValue(name, -step));
@@ -536,9 +582,33 @@ public class MainActivity extends Activity {
         card.addView(bold(title, 17, WHITE));
         String k = key(selectedDate, "log:" + title);
         String old = prefs.getString(k, "");
-        TextView preview = text(old.isEmpty() ? hint : old, 12, MUTED);
+        String previewText = hint;
+        if (!old.isEmpty()) {
+            String[] lines = old.split("\n");
+            int start = Math.max(0, lines.length - 3);
+            StringBuilder sb = new StringBuilder();
+            for (int i = start; i < lines.length; i++) {
+                if (i > start) sb.append("\n");
+                sb.append(lines[i]);
+            }
+            previewText = sb.toString();
+        }
+        TextView preview = text(previewText, 12, MUTED);
         preview.setMaxLines(3);
         preview.setPadding(0, dp(6), 0, dp(8));
+        if (!old.isEmpty()) {
+            preview.setOnClickListener(v -> {
+                ScrollView sv = new ScrollView(this);
+                TextView full = text(old, 13, WHITE);
+                full.setPadding(dp(18), dp(14), dp(18), dp(14));
+                sv.addView(full);
+                new AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                        .setTitle(title)
+                        .setView(sv)
+                        .setPositiveButton("Close", null)
+                        .show();
+            });
+        }
         card.addView(preview);
         card.addView(action("＋  Add entry", true, () -> entry(title, hint, value -> {
             String previous = prefs.getString(k, "");
@@ -641,6 +711,105 @@ public class MainActivity extends Activity {
             render();
         }));
         habitCard();
+        section("Scheduled / Medications", "Add", () -> addRecurringDialog());
+        recurringCard();
+    }
+
+    private void recurringCard() {
+        LinearLayout card = card();
+        String raw = prefs.getString("recurring:list", "");
+        if (raw.isEmpty()) {
+            card.addView(text("Nothing scheduled. Tap Add to set a recurring item (e.g. B12 every 2 days).", 12, MUTED));
+            return;
+        }
+        String[] items = raw.split("\n");
+        int shown = 0;
+        for (String item : items) {
+            String[] parts = item.split("\\|");
+            if (parts.length != 3) continue;
+            String name = parts[0];
+            LocalDate start;
+            int interval;
+            try {
+                start = LocalDate.parse(parts[1]);
+                interval = Math.max(1, Integer.parseInt(parts[2]));
+            } catch (Exception e) { continue; }
+            long diff = java.time.temporal.ChronoUnit.DAYS.between(start, selectedDate);
+            if (diff < 0 || diff % interval != 0) continue;
+            shown++;
+            boolean done = prefs.getBoolean(key(selectedDate, "rec:" + name), false);
+            LinearLayout row = horizontal();
+            row.setPadding(0, dp(8), 0, dp(8));
+            TextView check = bold(done ? "✓" : "○", 16, done ? LIME : MUTED);
+            check.setPadding(0, 0, dp(12), 0);
+            row.addView(check);
+            LinearLayout copy = vertical();
+            copy.addView(bold(name, 14, done ? MUTED : WHITE));
+            copy.addView(text("Every " + interval + (interval == 1 ? " day" : " days"), 11, DIM));
+            row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView del = bold("✕", 13, DIM);
+            del.setPadding(dp(12), dp(4), dp(4), dp(4));
+            del.setOnClickListener(v -> {
+                StringBuilder sb = new StringBuilder();
+                for (String it : items) {
+                    if (!it.equals(item)) {
+                        if (sb.length() > 0) sb.append("\n");
+                        sb.append(it);
+                    }
+                }
+                prefs.edit().putString("recurring:list", sb.toString()).apply();
+                render();
+            });
+            row.addView(del);
+            row.setOnClickListener(v -> {
+                prefs.edit().putBoolean(key(selectedDate, "rec:" + name), !done).apply();
+                render();
+            });
+            card.addView(row);
+        }
+        if (shown == 0) {
+            card.addView(text("Nothing scheduled for this day.", 12, MUTED));
+        }
+    }
+
+    private void addRecurringDialog() {
+        LinearLayout box = vertical();
+        box.setPadding(dp(18), dp(10), dp(18), dp(4));
+        EditText nameInput = new EditText(this);
+        nameInput.setHint("Name (e.g. B12)");
+        nameInput.setTextColor(WHITE);
+        nameInput.setHintTextColor(MUTED);
+        nameInput.setPadding(dp(14), dp(12), dp(14), dp(12));
+        nameInput.setBackground(shape(SURFACE_2, 14));
+        box.addView(nameInput);
+        EditText intervalInput = new EditText(this);
+        intervalInput.setHint("Repeat every N days (e.g. 2)");
+        intervalInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        intervalInput.setTextColor(WHITE);
+        intervalInput.setHintTextColor(MUTED);
+        intervalInput.setPadding(dp(14), dp(12), dp(14), dp(12));
+        intervalInput.setBackground(shape(SURFACE_2, 14));
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, -2);
+        ip.topMargin = dp(10);
+        box.addView(intervalInput, ip);
+        new AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("Add recurring item")
+                .setView(box)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, w) -> {
+                    String name = nameInput.getText().toString().trim().replace("|", " ").replace("\n", " ");
+                    String intStr = intervalInput.getText().toString().trim();
+                    if (name.isEmpty() || intStr.isEmpty()) return;
+                    try {
+                        int interval = Math.max(1, Integer.parseInt(intStr));
+                        String entry = name + "|" + selectedDate.toString() + "|" + interval;
+                        String old = prefs.getString("recurring:list", "");
+                        prefs.edit().putString("recurring:list", old.isEmpty() ? entry : old + "\n" + entry).apply();
+                        render();
+                    } catch (Exception ignored) {
+                        Toast.makeText(this, "Enter a valid number of days", Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
     }
 
     private void workoutScreen() {
@@ -651,6 +820,12 @@ public class MainActivity extends Activity {
         title.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
         TextView session = pill(workoutRunning ? "PAUSE" : "START", workoutRunning, () -> toggleWorkout());
         title.addView(session);
+        if (workoutAccumMs > 0 || workoutRunning) {
+            TextView finish = pill("FINISH", false, () -> finishWorkout());
+            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-2, -2);
+            fp.leftMargin = dp(8);
+            title.addView(finish, fp);
+        }
         content.addView(title);
 
         LinearLayout timer = card();
@@ -698,21 +873,53 @@ public class MainActivity extends Activity {
         history.addView(text(value(selectedDate, "sets") + " sets  ·  " + formatNumber(value(selectedDate, "volume")) + " kg total volume", 12, MUTED));
     }
 
+    private long workoutElapsedMs() {
+        return workoutAccumMs + (workoutRunning ? Math.max(0, System.currentTimeMillis() - workoutStartedAt) : 0L);
+    }
+
     private String workoutTime() {
-        if (!workoutRunning) return "00:00";
-        long elapsed = Math.max(0, (System.currentTimeMillis() - workoutStartedAt) / 1000L);
+        long elapsed = Math.max(0, workoutElapsedMs() / 1000L);
         return String.format(Locale.US, "%02d:%02d", elapsed / 60, elapsed % 60);
     }
 
     private void toggleWorkout() {
         if (workoutRunning) {
-            long elapsedMinutes = Math.max(1, (System.currentTimeMillis() - workoutStartedAt) / 60000L);
-            putValue(selectedDate, "workout", value(selectedDate, "workout") + (int) elapsedMinutes);
+            workoutAccumMs += Math.max(0, System.currentTimeMillis() - workoutStartedAt);
             workoutRunning = false;
+            prefs.edit()
+                    .putBoolean("workout:running", false)
+                    .putLong("workout:accumMs", workoutAccumMs)
+                    .apply();
         } else {
             workoutStartedAt = System.currentTimeMillis();
             workoutRunning = true;
+            android.content.SharedPreferences.Editor ed = prefs.edit()
+                    .putBoolean("workout:running", true)
+                    .putLong("workout:startedAt", workoutStartedAt)
+                    .putLong("workout:accumMs", workoutAccumMs);
+            if (!prefs.contains("workout:date")) {
+                ed.putString("workout:date", LocalDate.now().toString());
+            }
+            ed.apply();
         }
+        render();
+    }
+
+    private void finishWorkout() {
+        long elapsedMs = workoutElapsedMs();
+        long elapsedMinutes = Math.max(1, elapsedMs / 60000L);
+        String dateStr = prefs.getString("workout:date", LocalDate.now().toString());
+        LocalDate storedDate = LocalDate.parse(dateStr);
+        putValue(storedDate, "workout", value(storedDate, "workout") + (int) elapsedMinutes);
+        workoutRunning = false;
+        workoutStartedAt = 0L;
+        workoutAccumMs = 0L;
+        prefs.edit()
+                .remove("workout:running")
+                .remove("workout:startedAt")
+                .remove("workout:accumMs")
+                .remove("workout:date")
+                .apply();
         render();
     }
 
