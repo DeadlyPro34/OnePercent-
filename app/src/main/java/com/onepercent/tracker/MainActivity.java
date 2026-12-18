@@ -276,12 +276,19 @@ public class MainActivity extends Activity {
         content.addView(line, lp);
     }
 
+    private void tapAnim(View v, Runnable run) {
+        v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(60).withEndAction(() -> {
+            v.animate().scaleX(1f).scaleY(1f).setDuration(80).start();
+            if (run != null) run.run();
+        }).start();
+    }
+
     private TextView pill(String label, boolean selected, Runnable action) {
         TextView view = bold(label, 12, selected ? BG : MUTED);
         view.setGravity(Gravity.CENTER);
         view.setPadding(dp(14), dp(10), dp(14), dp(10));
         view.setBackground(shape(selected ? LIME : SURFACE_2, 20));
-        view.setOnClickListener(v -> { if (action != null) action.run(); });
+        view.setOnClickListener(v -> tapAnim(v, action));
         return view;
     }
 
@@ -402,10 +409,11 @@ public class MainActivity extends Activity {
         LinearLayout controls = horizontal();
         LinearLayout.LayoutParams controlLp = new LinearLayout.LayoutParams(-1, dp(42));
         controlLp.topMargin = dp(10);
-        controls.addView(action("START TRACKING", true, () -> startSteps()), new LinearLayout.LayoutParams(0, dp(42), 1));
+        boolean tracking = prefs.getBoolean("steps:tracking", false);
+        controls.addView(action(tracking ? "TRACKING ON" : "START TRACKING", !tracking, () -> startSteps()), new LinearLayout.LayoutParams(0, dp(42), 1));
         LinearLayout.LayoutParams stopLp = new LinearLayout.LayoutParams(0, dp(42), 1);
         stopLp.leftMargin = dp(8);
-        controls.addView(action("STOP", false, () -> stopService(new Intent(this, Steps.class))), stopLp);
+        controls.addView(action("STOP", tracking, () -> stopSteps()), stopLp);
         card.addView(controls, controlLp);
         LinearLayout track = horizontal();
         track.setGravity(Gravity.CENTER_VERTICAL);
@@ -431,9 +439,19 @@ public class MainActivity extends Activity {
 
     private void startStepsService() {
         startForegroundService(new Intent(this, Steps.class));
+        prefs.edit().putBoolean("steps:tracking", true).apply();
+        Toast.makeText(this, "Step tracking started", Toast.LENGTH_SHORT).show();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 5);
         }
+        render();
+    }
+
+    private void stopSteps() {
+        stopService(new Intent(this, Steps.class));
+        prefs.edit().putBoolean("steps:tracking", false).apply();
+        Toast.makeText(this, "Step tracking stopped", Toast.LENGTH_SHORT).show();
+        render();
     }
 
     private LinearLayout stepStat(String amount, String label) {
@@ -573,7 +591,7 @@ public class MainActivity extends Activity {
         TextView button = bold(label, 13, primary ? BG : WHITE);
         button.setGravity(Gravity.CENTER);
         button.setBackground(shape(primary ? LIME : SURFACE_2, 14));
-        button.setOnClickListener(v -> run.run());
+        button.setOnClickListener(v -> tapAnim(v, run));
         return button;
     }
 
@@ -776,7 +794,7 @@ public class MainActivity extends Activity {
         LinearLayout box = vertical();
         box.setPadding(dp(18), dp(10), dp(18), dp(4));
         EditText nameInput = new EditText(this);
-        nameInput.setHint("Name (e.g. B12)");
+        nameInput.setHint("Item name");
         nameInput.setTextColor(WHITE);
         nameInput.setHintTextColor(MUTED);
         nameInput.setPadding(dp(14), dp(12), dp(14), dp(12));
