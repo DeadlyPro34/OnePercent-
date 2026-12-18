@@ -1,0 +1,6 @@
+# 1% — Better Every Day
+Native Android Java MVP. Open this directory in Android Studio Koala Feature Drop or newer (JDK 17, Android SDK 35). The Gradle wrapper uses Gradle 8.7 with Android Gradle Plugin 8.6.1; use the wrapper for command-line builds. Sync, then Build > Build APK(s). Install the debug APK on your own phone. No backend or account required.
+
+Start tracking on Today and grant physical activity permission. A foreground service reads the hardware step counter; the UI refreshes every second. A compatible sensor is required. Counts begin after the first sensor event, and gaps during service stoppage, reboot or midnight transitions are not recovered. Sensor delivery may be batched by Android. Daily data uses local dates and SharedPreferences. No cloud backup; uninstall clears data.
+
+Included: date-keyed habits, calendar, water/study/workout/sleep totals, free-text logs, monthly comparison and daily history. Medication is a manual log, not a scheduled reminder system. Weekly/yearly reports, medication reminders, structured exercise sets and export are not implemented. Source has not been compiled or device-tested in the authoring environment (Android SDK and Gradle unavailable).
